@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>多基金实时估值对照</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+      background: #f7f8fa;
+      padding: 20px;
+    }
+    .box {
+      max-width: 600px;
+      margin: auto;
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,.08);
+    }
+    h2 {
+      margin-top: 0;
+      text-align: center;
+    }
+    input {
+      width: 100%;
+      padding: 10px;
+      font-size: 16px;
+      box-sizing: border-box;
+      margin-bottom: 12px;
+    }
+    button {
+      width: 100%;
+      padding: 10px;
+      font-size: 16px;
+      background: #1677ff;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+    th, td {
+      padding: 8px;
+      text-align: center;
+      border-bottom: 1px solid #eee;
+    }
+    th {
+      background: #f0f2f5;
+    }
+    .up {
+      color: #e60012;
+      font-weight: bold;
+    }
+    .down {
+      color: #0a9b4a;
+      font-weight: bold;
+    }
+    .time {
+      font-size: 12px;
+      color: #999;
+    }
+  </style>
+</head>
+<body>
+
+<div class="box">
+  <h2>多基金实时估值对照</h2>
+  <input id="codes" placeholder="输入基金代码，逗号或空格分隔，如 161725,005827">
+  <button onclick="startQuery()">开始监控</button>
+
+  <table id="fundTable">
+    <thead>
+      <tr>
+        <th>基金名称</th>
+        <th>代码</th>
+        <th>实时估值</th>
+        <th>涨跌幅</th>
+        <th>估值时间</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<script>
+let timer = null;
+let fundCodes = [];
+
+function startQuery() {
+  const val = document.getElementById('codes').value.trim();
+  if (!val) {
+    alert('请输入至少一个基金代码');
+    return;
+  }
+  fundCodes = val.split(/[\s,]+/);
+  const tbody = document.querySelector('#fundTable tbody');
+  tbody.innerHTML = '';
+  fundCodes.forEach(code => {
+    const tr = document.createElement('tr');
+    tr.id = `row-${code}`;
+    tr.innerHTML = `
+      <td colspan="5">加载中: ${code}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  if (timer) clearInterval(timer);
+  loadAllFunds();
+  timer = setInterval(loadAllFunds, 10000);
+}
+
+function loadAllFunds() {
+  fundCodes.forEach(code => {
+    const old = document.getElementById(`jsonp-${code}`);
+    if (old) old.remove();
+    const script = document.createElement('script');
+    script.id = `jsonp-${code}`;
+    script.src = `https://fundgz.1234567.com.cn/js/${code}.js?rt=${Date.now()}`;
+    document.body.appendChild(script);
+  });
+}
+
+function jsonpgz(data) {
+  const rate = parseFloat(data.gszzl);
+  const cls = rate >= 0 ? 'up' : 'down';
+  const tr = document.getElementById(`row-${data.fundcode}`);
+  if (!tr) return;
+
+  tr.innerHTML = `
+    <td>${data.name}</td>
+    <td>${data.fundcode}</td>
+    <td class="${cls}">${data.gsz}</td>
+    <td class="${cls}">${data.gszzl}%</td>
+    <td class="time">${data.gztime}</td>
+  `;
+}
+</script>
+
+</body>
+</html>
